@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EmberLeaf — Multiplayer 2D Monster RPG</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-layout">
+    <main class="console-shell">
+      <header class="console-header">
+        <div class="brand">
+          <span class="led" aria-hidden="true"></span>
+          <h1>EMBERLEAF</h1>
+          <span id="room-pill" class="room-pill">ROOM: SUNLEAF-1</span>
+        </div>
+        <div class="header-actions">
+          <button id="btn-invite" type="button" class="pill-btn accent-pill">Invite Friend</button>
+          <button id="btn-auth-pill" type="button" class="pill-btn">Login / Sign Up</button>
+          <button id="btn-mute" type="button" class="pill-btn" aria-pressed="false">Sound: ON</button>
+          <button id="btn-help" type="button" class="pill-btn">Controls</button>
+        </div>
+      </header>
+
+      <section class="screen-bezel">
+        <div class="viewport-stack">
+          <canvas id="gl-canvas" width="720" height="480" aria-label="EmberLeaf 3D game world"></canvas>
+          <canvas id="game-canvas" width="720" height="480" aria-label="EmberLeaf UI overlay"></canvas>
+        </div>
+      </section>
+
+      <section class="controls-bar" aria-label="On-screen handheld controls">
+        <div class="dpad" role="group" aria-label="Directional Pad">
+          <button class="dpad-btn up" data-key="ArrowUp" aria-label="Up">▲</button>
+          <button class="dpad-btn left" data-key="ArrowLeft" aria-label="Left">◀</button>
+          <div class="dpad-center" aria-hidden="true"></div>
+          <button class="dpad-btn right" data-key="ArrowRight" aria-label="Right">▶</button>
+          <button class="dpad-btn down" data-key="ArrowDown" aria-label="Down">▼</button>
+        </div>
+
+        <div class="center-meta">
+          <div class="meta-buttons">
+            <button class="mini-btn" data-key="KeyP" type="button">PARTY (P)</button>
+            <button class="mini-btn" data-key="KeyT" type="button">WORLD MAP (T)</button>
+            <button class="mini-btn" data-key="KeyV" type="button">EVENTS (V)</button>
+            <button class="mini-btn" data-key="KeyY" type="button">JOURNAL (Y)</button>
+            <button class="mini-btn" data-key="KeyQ" type="button">STORY (Q)</button>
+            <button class="mini-btn" data-key="KeyB" type="button">BIKE (B)</button>
+            <button class="mini-btn" data-key="KeyG" type="button">AI TRIAL (G)</button>
+          </div>
+          <p class="hint-text">WASD: Move • B: Bike • V: City Events • Y: Legends • Drag/J/L: Camera • C: Center</p>
+        </div>
+
+        <div class="action-buttons" role="group" aria-label="Action Buttons">
+          <button class="round-btn b-btn" data-key="KeyX" type="button" aria-label="B Button">B</button>
+          <button class="round-btn a-btn" data-key="KeyZ" type="button" aria-label="A Button">A</button>
+        </div>
+      </section>
+    </main>
+
+    <aside class="mp-panel" aria-label="AI Companion, NPC Chat & Multiplayer">
+      <div class="side-tabs" role="tablist">
+        <button id="side-tab-ai" type="button" class="pill-btn active-tab">AI Nova</button>
+        <button id="side-tab-npc" type="button" class="pill-btn">NPC &amp; Missions</button>
+        <button id="side-tab-mp" type="button" class="pill-btn">Friends</button>
+      </div>
+
+      <div id="pane-ai" class="side-pane">
+        <div class="mp-section chat-section">
+          <div class="mp-header">
+            <h2>AI Companion Nova</h2>
+            <span id="rep-pill" class="room-pill">REP: 0 (NEWCOMER)</span>
+          </div>
+          <div class="ai-chips">
+            <button type="button" class="chip-btn" data-aiq="Where can I find Glacifin?">Find Glacifin?</button>
+            <button type="button" class="chip-btn" data-aiq="Which Pokemon should I use against Water-type?">Vs Water?</button>
+            <button type="button" class="chip-btn" data-aiq="What should I do next?">Next Goal?</button>
+          </div>
+          <div id="ai-companion-log" class="chat-log" aria-live="polite">
+            <div class="chat-msg system">Nova: Ask me anything about Pokémon locations, type counters, missions, or where to explore across all 18 cities!</div>
+          </div>
+          <form id="ai-companion-form" class="chat-form">
+            <input id="ai-companion-input" type="text" maxlength="160" placeholder="Ask Nova anything..." autocomplete="off" />
+            <button id="ai-companion-send" type="submit" class="pill-btn accent-pill">Ask</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="pane-npc" class="side-pane" hidden>
+        <div class="mp-section">
+          <div class="mp-header">
+            <h2 id="active-npc-title">Talk To Any Citizen</h2>
+            <span id="active-npc-mood" class="room-pill">FRIENDLY</span>
+          </div>
+          <p id="active-npc-meta" class="npc-meta-note">Walk up to any NPC &amp; press Z/Enter, or type a question below.</p>
+          <div id="npc-chat-log" class="chat-log npc-log" aria-live="polite"></div>
+          <form id="npc-chat-form" class="chat-form">
+            <input id="npc-chat-input" type="text" maxlength="140" placeholder="Ask NPC a question..." autocomplete="off" />
+            <button id="npc-chat-send" type="submit" class="pill-btn">Talk</button>
+          </form>
+        </div>
+
+        <div class="mp-section">
+          <div class="mp-header">
+            <h2>Dynamic AI Missions</h2>
+            <button id="btn-gen-mission" type="button" class="pill-btn accent-pill">+ New Mission</button>
+          </div>
+          <ul id="missions-list" class="peers-list">
+            <li class="muted-empty">No active missions yet. Click "+ New Mission"!</li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="pane-mp" class="side-pane" hidden>
+        <div class="mp-section">
+          <div class="mp-header">
+            <h2>Online Trainers</h2>
+            <span id="conn-status" class="status-dot offline" title="Offline">Offline</span>
+          </div>
+          <ul id="peers-list" class="peers-list">
+            <li class="muted-empty">Sign in to see friends in this room.</li>
+          </ul>
+        </div>
+
+        <div class="mp-section chat-section">
+          <h2>Room Chat</h2>
+          <div id="chat-log" class="chat-log" aria-live="polite"></div>
+          <form id="chat-form" class="chat-form">
+            <input id="chat-input" type="text" maxlength="140" placeholder="Say hi to your friend..." autocomplete="off" />
+            <button type="submit" class="pill-btn">Send</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <dialog id="auth-dialog" class="help-dialog">
+    <h2 id="auth-title">Join EmberLeaf Multiplayer</h2>
+    <p id="auth-room-note" class="dialog-sub"></p>
+    <div class="auth-tabs">
+      <button id="tab-register" type="button" class="pill-btn active-tab">Create Account</button>
+      <button id="tab-login" type="button" class="pill-btn">Login</button>
+    </div>
+    <form id="auth-form" class="auth-form">
+      <label>
+        Trainer Username
+        <input id="auth-user" type="text" minlength="3" maxlength="16" pattern="[A-Za-z0-9_]+" required placeholder="e.g. Ash_Ketchum" />
+      </label>
+      <label>
+        Password
+        <input id="auth-pass" type="password" minlength="4" required placeholder="At least 4 characters" />
+      </label>
+      <p id="auth-error" class="form-error" hidden></p>
+      <div class="dialog-actions">
+        <button id="auth-submit" type="submit" class="pill-btn accent-pill">Create &amp; Play</button>
+        <button id="btn-offline" type="button" class="pill-btn">Play Solo Offline</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="invite-dialog" class="help-dialog">
+    <h2>Invite Your Friend</h2>
+    <p class="dialog-sub">Send this link to your friend so they can create an account and join your world &amp; battles:</p>
+    <div class="invite-row">
+      <input id="invite-url" type="text" readonly />
+      <button id="btn-copy-invite" type="button" class="pill-btn accent-pill">Copy Link</button>
+    </div>
+    <div class="invite-room-row">
+      <label for="room-input">Room Code:</label>
+      <input id="room-input" type="text" maxlength="20" />
+      <button id="btn-change-room" type="button" class="pill-btn">Switch</button>
+    </div>
+    <p id="copy-feedback" class="dialog-tip"></p>
+    <p class="dialog-tip">
+      <strong>Same Wi-Fi:</strong> replace <code>localhost</code> with your PC's IPv4 address.
+      <strong>Over Internet:</strong> run <code>cloudflared tunnel --url http://localhost:8080</code> (or host <code>server.js</code>) and share that URL!
+    </p>
+    <button id="btn-close-invite" type="button" class="pill-btn">Close</button>
+  </dialog>
+
+  <dialog id="pvp-dialog" class="help-dialog">
+    <h2>Link Battle Challenge!</h2>
+    <p id="pvp-invite-text"></p>
+    <div class="dialog-actions">
+      <button id="btn-accept-pvp" type="button" class="pill-btn accent-pill">Accept Battle</button>
+      <button id="btn-decline-pvp" type="button" class="pill-btn">Decline</button>
+    </div>
+  </dialog>
+
+  <dialog id="help-dialog" class="help-dialog">
+    <h2>How to Play EmberLeaf</h2>
+    <ul>
+      <li><strong>Move / Sprint:</strong> Arrow keys or <code>W A S D</code> (Hold <code>Shift</code> to sprint)</li>
+      <li><strong>Third-Person Camera:</strong> Mouse Drag or <code>J</code>/<code>L</code> to Orbit • Mouse Wheel or <code>-</code>/<code>=</code> to Zoom • <code>C</code> to Center</li>
+      <li><strong>World Map &amp; Fast Travel (18 Cities):</strong> <code>T</code></li>
+      <li><strong>Talk / Interact / Buy &amp; Sell / Challenge Friend (A):</strong> <code>Z</code>, <code>Enter</code>, or <code>Space</code></li>
+      <li><strong>Party &amp; 8 Gym Badges:</strong> <code>P</code> or <code>M</code> &nbsp;|&nbsp; <strong>Story &amp; Syndicate Crimson Log:</strong> <code>Q</code></li>
+      <li><strong>Trigger AI Director Trial / Weather:</strong> <code>G</code></li>
+    </ul>
+    <p>
+      City-to-city highways are locked by <strong>AI Adventure Gates</strong> (Wardens, Riddles, &amp; Bosses) plus dynamic
+      <strong>AI NOVA</strong> ambushes, Rare Alpha Bosses, and Weather Storms!
+    </p>
+    <button id="btn-close-help" type="button" class="pill-btn">Got it</button>
+  </dialog>
+
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/three.module.js"
+      }
+    }
+  </script>
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>
