@@ -1,0 +1,8 @@
+node_modules
+.git
+.vercel
+data
+tests
+server.js
+README.md
+.env*
